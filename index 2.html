@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kriptos analitika</title>
+<meta name="theme-color" content="#0b4f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kripto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4f8a'/%3E%3Cpath d='M10 44 L24 30 L34 38 L54 16' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mut:light-dark(#5a6070,#9aa1b2);--line:light-dark(#e3e5ea,#262b35);--up:light-dark(#0b4f8a,#5aa8ec);--dn:light-dark(#c1121f,#ff6b6b);--soft:light-dark(#f4f6f9,#171b22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2{font-weight:700;line-height:1.05;margin:0}h2{font-size:26px;margin-bottom:14px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}section{padding:28px 0;border-top:1px solid var(--line)}
+.up{color:var(--up)}.dn{color:var(--dn)}.m{color:var(--mut);font-size:14px}
+button,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 0}
+.live{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.dot.on{background:var(--up);animation:p 2s infinite}.dot.err{background:var(--dn)}
+@keyframes p{50%{opacity:.35}}
+header h1{font-size:clamp(28px,6vw,46px);max-width:22ch;margin-top:6px}
+.kf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;margin:22px 0 6px}
+.kf b{display:block;font-size:clamp(22px,5vw,32px);font-weight:600;line-height:1.1}
+.dom{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:14px;background:var(--line)}
+.dom i{display:block}
+.dl{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:6px}
+</style>
+<header class="w">
+  <div class="bar">
+    <div class="live"><span class="dot" id="dot"></span><span id="st">Jungiamasi…</span></div>
+    <div style="display:flex;gap:6px">
+      <select id="int" aria-label="Atnaujinimo dažnis"><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option><option value="900">15 min</option><option value="1800">30 min</option><option value="0">Rankiniu</option></select>
+      <select id="cur" aria-label="Valiuta"><option value="eur">EUR €</option><option value="usd">USD $</option></select>
+      <button id="rf" aria-label="Atnaujinti">↻</button>
+    </div>
+  </div>
+  <h1 id="head">Kraunami rinkos duomenys…</h1>
+  <div class="kf" id="kf"></div>
+  <div class="dom" id="dom"></div>
+  <div class="dl" id="dl"></div>
+</header>
+
+<style>
+.ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.ch h2{margin:0}.ch .p{font-size:clamp(28px,6vw,40px);font-weight:600}
+.tabs,.per{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scroll-snap-type:x mandatory}
+.tabs button,.per button{flex:none;scroll-snap-align:start}
+#svg{display:block;width:100%;height:250px;touch-action:pan-y;margin-top:8px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:10px;font-size:15px}
+.st b{display:block;font-weight:600;font-size:18px}
+</style>
+<section id="chart"><div class="w">
+  <div class="ch"><h2 id="cn">—</h2><span class="p" id="cp"></span><span id="cc"></span></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="per" id="per"></div>
+  <svg id="svg" role="img" aria-label="Kainos grafikas"></svg>
+  <p class="m" id="tip" style="margin:4px 0 0;min-height:1.5em"></p>
+  <div class="st" id="stats"></div>
+</div></section>
+
+<style>
+.tl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tl input{flex:1 1 200px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;text-align:right;padding:8px 6px;border-bottom:2px solid var(--ink);font-size:14px;white-space:nowrap}
+td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+td.n b{font-weight:600}td.n span{color:var(--mut);font-size:13px;margin-left:6px;text-transform:uppercase}
+.star{border:0;min-height:36px;padding:0 6px;font-size:20px;background:none!important;color:var(--mut)!important}
+.star[aria-pressed=true]{color:var(--dn)!important}
+tr.r{cursor:pointer}
+svg.sp{width:80px;height:26px;display:block}
+.more{margin-top:12px;width:100%}
+.found{display:grid;gap:6px;margin-bottom:12px}
+.found button{text-align:left;display:flex;justify-content:space-between}
+@media(max-width:600px){.hm{display:none}}
+</style>
+<section><div class="w">
+  <h2>Visos monetos</h2>
+  <div class="tl">
+    <input id="q" type="search" placeholder="Ieškoti bet kurios monetos…" aria-label="Ieškoti">
+    <select id="sort" aria-label="Rūšiuoti">
+      <option value="cap">Pagal kapitalizaciją</option>
+      <option value="c24">Kilėjai per 24 val.</option>
+      <option value="c24a">Kritėjai per 24 val.</option>
+      <option value="c7">Kilėjai per 7 d.</option>
+      <option value="c7a">Kritėjai per 7 d.</option>
+      <option value="vol">Pagal apyvartą</option>
+    </select>
+    <button id="wf" aria-pressed="false">★ Tik mano</button>
+  </div>
+  <div class="found" id="found"></div>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Moneta</th><th>Kaina</th><th>24 val.</th><th>7 d.</th><th class="hm">Kapitalizacija</th><th class="hm">7 d.</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <p class="m" id="empty" hidden></p>
+  <button class="more" id="more">Rodyti daugiau</button>
+</div></section>
+
+<style>
+.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-bottom:14px}
+.pf label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.pf button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tot{display:flex;flex-wrap:wrap;gap:8px 28px;margin:6px 0 14px}
+.tot b{display:block;font-size:clamp(24px,5vw,32px);font-weight:600}
+.del{min-height:36px;padding:0 10px;font-size:14px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:14px}}
+</style>
+<section><div class="w">
+  <h2>Mano portfelis</h2>
+  <form class="pf" id="pf">
+    <label>Moneta<select id="pc"></select></label>
+    <label>Kiekis<input id="pq" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <label id="pbl">Pirkimo kaina<input id="pb" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <button type="submit">Pridėti</button>
+  </form>
+  <div class="tot" id="tot"></div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Moneta</th><th>Kiekis</th><th>Vertė dabar</th><th>Pelnas / nuostolis</th><th></th></tr></thead>
+    <tbody id="pt"></tbody>
+  </table></div>
+  <p class="m">Portfelis ir pasirinktos monetos saugomi tik šiame telefone. Pirkimo kaina skaičiuojama ta valiuta, kuri pasirinkta viršuje.</p>
+</div></section>
+
+<style>
+.tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tr button{background:var(--soft);border:0;border-radius:10px;padding:12px;text-align:left;min-height:auto;line-height:1.4}
+.tr b{font-weight:600}
+</style>
+<section><div class="w">
+  <h2>Populiaru dabar</h2>
+  <div class="tr" id="trend"></div>
+  <p class="m" style="margin-top:22px">Duomenys: CoinGecko nemokamas API. Atnaujinama pasirinktu dažniu, kol programėlė atidaryta, ir visada iškart ją atidarius. Tai tik informacija, o ne finansinis patarimas.</p>
+</div></section>
+
+<script>
+{
+const API='https://api.coingecko.com/api/v3';
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let cur=get('k-cur','eur'),sel=get('k-sel','bitcoin'),watch=new Set(get('k-watch',[])),port=get('k-port',[]);
+let coins=[],extra=[],glob=null,only=false,shown=50,period='7',series=null,timer=null,busy=false;
+$('cur').value=cur;
+
+const sym=()=>cur==='eur'?'€':'$';
+const L=(n,d)=>Number(n).toLocaleString('lt-LT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fp=p=>{if(p==null||isNaN(p))return '—';const a=Math.abs(p);return (a>=1000?L(p,0):a>=1?L(p,2):a>=0.01?L(p,4):a>=0.0001?L(p,6):L(p,8))+' '+sym()};
+const big=n=>n==null?'—':n>=1e12?L(n/1e12,2)+' trln. '+sym():n>=1e9?L(n/1e9,1)+' mlrd. '+sym():n>=1e6?L(n/1e6,1)+' mln. '+sym():L(n,0)+' '+sym();
+const pc=v=>v==null||isNaN(v)?'<span class="m">—</span>':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':'−'}${L(Math.abs(v),2)} %</span>`;
+const all=()=>{const m=new Map();[...coins,...extra].forEach(c=>m.set(c.id,c));return [...m.values()]};
+const find=id=>all().find(c=>c.id===id);
+
+async function j(path){
+  const r=await fetch(API+path,{headers:{accept:'application/json'}});
+  if(r.status===429)throw new Error('limit');
+  if(!r.ok)throw new Error('http '+r.status);
+  return r.json();
+}
+function status(t,cls){$('st').textContent=t;$('dot').className='dot '+(cls||'')}
+
+async function load(){
+  if(busy)return;busy=true;status('Atnaujinama…','on');
+  try{
+    const q=`vs_currency=${cur}&sparkline=true&price_change_percentage=24h,7d`;
+    const [m,g]=await Promise.all([j(`/coins/markets?${q}&order=market_cap_desc&per_page=250&page=1`),j('/global')]);
+    coins=m;glob=g.data;
+    const miss=[...new Set([...watch,...port.map(h=>h.id),sel])].filter(id=>!coins.some(c=>c.id===id));
+    extra=miss.length?await j(`/coins/markets?${q}&ids=${miss.map(encodeURIComponent).join(',')}`):[];
+    try{const t=await j('/search/trending');trend(t.coins||[])}catch(e){}
+    put('k-cache',{cur,coins,extra,glob,t:Date.now()});
+    renderAll();
+    status((every>0?'Gyvai':'Atnaujinta')+' · '+new Date().toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),'on');
+  }catch(e){
+    status(e.message==='limit'?'Per daug užklausų, bandysiu po minutės':'Nėra ryšio, rodomi paskutiniai duomenys','err');
+  }finally{busy=false}
+}
+let every=+get('k-int',60);$('int').value=String(every);
+function start(){clearInterval(timer);if(every>0)timer=setInterval(()=>{if(!document.hidden)load()},every*1000)}
+$('int').addEventListener('change',()=>{every=+$('int').value;put('k-int',every);start();load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+
+function renderAll(){header();tabs();chartHead();loadSeries();table();portfolio()}
+
+function header(){
+  if(!glob)return;
+  const cap=glob.total_market_cap[cur],vol=glob.total_volume[cur],ch=glob.market_cap_change_percentage_24h_usd;
+  const btc=find('bitcoin'),b=glob.market_cap_percentage.btc,e=glob.market_cap_percentage.eth;
+  $('head').textContent=`Rinka per parą ${ch>=0?'pakilo':'krito'} ${L(Math.abs(ch),1)} %`+(btc?`, bitkoinas ${fp(btc.current_price)}`:'');
+  $('kf').innerHTML=[['Visa kapitalizacija',big(cap),pc(ch)+' <span class="m">per 24 val.</span>'],['Apyvarta per 24 val.',big(vol),''],['BTC dominavimas',L(b,1)+' %',''],['ETH dominavimas',L(e,1)+' %','']]
+    .map(([a,v,s])=>`<div><span class="m">${a}</span><b>${v}</b>${s}</div>`).join('');
+  $('dom').innerHTML=`<i style="width:${b}%;background:var(--up)"></i><i style="width:${e}%;background:var(--dn)"></i>`;
+  $('dl').innerHTML=`<span><b class="up">■</b> Bitcoin ${L(b,1)} %</span><span><b class="dn">■</b> Ethereum ${L(e,1)} %</span><span class="m">■ Kitos ${L(100-b-e,1)} %</span>`;
+}
+
+function tabs(){
+  const l=all().filter(c=>watch.has(c.id)||c.market_cap_rank<=6||c.id===sel).sort((a,b)=>(a.market_cap_rank||1e9)-(b.market_cap_rank||1e9));
+  $('tabs').innerHTML=l.map(c=>`<button data-id="${esc(c.id)}" aria-pressed="${c.id===sel}">${esc(c.symbol.toUpperCase())}</button>`).join('');
+  $('per').innerHTML=[['1','24 val.'],['7','7 d.'],['30','1 mėn.'],['90','3 mėn.'],['365','1 m.']].map(([v,t])=>`<button data-p="${v}" aria-pressed="${v===period}">${t}</button>`).join('');
+}
+function chartHead(){
+  const c=find(sel);if(!c)return;
+  $('cn').textContent=c.name;$('cp').textContent=fp(c.current_price);
+  $('cc').innerHTML=pc(c.price_change_percentage_24h_in_currency)+' <span class="m">per 24 val.</span> · '+pc(c.price_change_percentage_7d_in_currency)+' <span class="m">per 7 d.</span>';
+  $('stats').innerHTML=[['Vieta','#'+(c.market_cap_rank??'—')],['Kapitalizacija',big(c.market_cap)],['Apyvarta 24 val.',big(c.total_volume)],
+    ['24 val. žemiausia',fp(c.low_24h)],['24 val. aukščiausia',fp(c.high_24h)],['Visų laikų rekordas',fp(c.ath)],
+    ['Nuo rekordo',(c.ath_change_percentage!=null?L(c.ath_change_percentage,1)+' %':'—')],
+    ['Apyvartoje',c.circulating_supply?L(c.circulating_supply,0):'—'],['Maks. kiekis',c.max_supply?L(c.max_supply,0):'neribotas']]
+    .map(([a,b])=>`<div><span class="m">${a}</span><b>${esc(b)}</b></div>`).join('');
+}
+async function loadSeries(){
+  const c=find(sel);if(!c)return;
+  if(period==='7'&&c.sparkline_in_7d){series=c.sparkline_in_7d.price.map((p,i,a)=>[Date.now()-(a.length-1-i)*3600e3,p]);draw();return}
+  try{const d=await j(`/coins/${encodeURIComponent(sel)}/market_chart?vs_currency=${cur}&days=${period}`);series=d.prices;draw()}
+  catch(e){$('tip').textContent='Grafiko nepavyko įkelti, bandyk po minutės'}
+}
+const svg=$('svg');
+function draw(){
+  if(!series||!series.length)return;
+  const W=svg.clientWidth||320,H=250,pt=14,pb=24,pl=4,pr=78,v=series.map(s=>s[1]);
+  const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||mx*0.001||1;
+  const X=i=>pl+i*(W-pl-pr)/(v.length-1||1),Y=y=>pt+(1-(y-mn)/rg)*(H-pt-pb);
+  const up=v[v.length-1]>=v[0],col=up?'var(--up)':'var(--dn)';
+  const step=Math.max(1,Math.floor(v.length/400));
+  let d='';for(let i=0;i<v.length;i+=step)d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(v[i]).toFixed(1);
+  d+='L'+X(v.length-1).toFixed(1)+' '+Y(v[v.length-1]).toFixed(1);
+  const ch=(v[v.length-1]/v[0]-1)*100;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<line x1="${pl}" x2="${W-pr}" y1="${Y(mx)}" y2="${Y(mx)}" stroke="var(--line)"/><line x1="${pl}" x2="${W-pr}" y1="${Y(mn)}" y2="${Y(mn)}" stroke="var(--line)"/>
+  <text x="${W-pr+6}" y="${Y(mx)+4}" font-size="13" fill="var(--mut)">${esc(fp(mx))}</text><text x="${W-pr+6}" y="${Y(mn)+4}" font-size="13" fill="var(--mut)">${esc(fp(mn))}</text>
+  <path d="${d}L${X(v.length-1)} ${H-pb}L${X(0)} ${H-pb}Z" fill="${col}" opacity=".1"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="${pl}" y="${H-6}" font-size="13" fill="var(--mut)">${esc(dt(series[0][0]))}</text><text x="${W-pr}" y="${H-6}" font-size="13" fill="var(--mut)" text-anchor="end">dabar</text>
+  <line id="hx" y1="${pt}" y2="${H-pb}" stroke="var(--ink)" stroke-dasharray="3 3" opacity="0"/><circle id="hc" r="5" fill="${col}" opacity="0"/>`;
+  svg._m={X,Y,v,W,pl,pr};
+  $('tip').innerHTML='Per laikotarpį: '+pc(ch)+' · brūkštelėk per grafiką';
+}
+function dt(t){const d=new Date(t);return period==='1'?d.toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('lt-LT',{month:'short',day:'numeric'})}
+function hover(e){
+  const m=svg._m;if(!m)return;const r=svg.getBoundingClientRect();
+  let i=Math.round((e.clientX-r.left-m.pl)/((m.W-m.pl-m.pr)/(m.v.length-1||1)));i=Math.max(0,Math.min(m.v.length-1,i));
+  const hx=svg.querySelector('#hx'),hc=svg.querySelector('#hc');
+  hx.setAttribute('x1',m.X(i));hx.setAttribute('x2',m.X(i));hx.setAttribute('opacity',.5);
+  hc.setAttribute('cx',m.X(i));hc.setAttribute('cy',m.Y(m.v[i]));hc.setAttribute('opacity',1);
+  const d=new Date(series[i][0]);
+  $('tip').textContent=d.toLocaleString('lt-LT',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+': '+fp(m.v[i]);
+}
+function spark(c){
+  const v=c.sparkline_in_7d?.price;if(!v||v.length<2)return '';
+  const s=v.filter((_,i)=>i%6===0||i===v.length-1),mn=Math.min(...s),mx=Math.max(...s),rg=(mx-mn)||1,up=s[s.length-1]>=s[0];
+  return `<svg class="sp" viewBox="0 0 80 26"><path d="${s.map((y,i)=>(i?'L':'M')+(i*80/(s.length-1)).toFixed(1)+' '+(23-(y-mn)/rg*20).toFixed(1)).join('')}" fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.6"/></svg>`;
+}
+function table(){
+  const q=$('q').value.trim().toLowerCase(),s=$('sort').value;
+  let l=all().filter(c=>(!q||c.name.toLowerCase().includes(q)||c.symbol.toLowerCase().includes(q))&&(!only||watch.has(c.id)));
+  const k={cap:c=>-(c.market_cap||0),c24:c=>-(c.price_change_percentage_24h_in_currency??-1e9),c24a:c=>c.price_change_percentage_24h_in_currency??1e9,c7:c=>-(c.price_change_percentage_7d_in_currency??-1e9),c7a:c=>c.price_change_percentage_7d_in_currency??1e9,vol:c=>-(c.total_volume||0)}[s];
+  l.sort((a,b)=>k(a)-k(b));
+  const vis=l.slice(0,shown);
+  $('tb').innerHTML=vis.map(c=>`<tr class="r" data-id="${esc(c.id)}"><td><button class="star" data-w="${esc(c.id)}" aria-pressed="${watch.has(c.id)}" aria-label="Stebėti ${esc(c.name)}">${watch.has(c.id)?'★':'☆'}</button></td><td class="n"><b>${esc(c.name)}</b><span>${esc(c.symbol)}</span></td><td>${esc(fp(c.current_price))}</td><td>${pc(c.price_change_percentage_24h_in_currency)}</td><td>${pc(c.price_change_percentage_7d_in_currency)}</td><td class="hm">${esc(big(c.market_cap))}</td><td class="hm">${spark(c)}</td></tr>`).join('');
+  $('more').hidden=l.length<=shown;
+  $('empty').hidden=l.length>0;
+  $('empty').textContent=only?'Dar nieko nepažymėjai. Paspausk ☆ prie monetos.':'Tarp 250 didžiausių nerasta. Žemiau pasirink iš visų CoinGecko monetų.';
+}
+let st;
+$('q').addEventListener('input',()=>{shown=50;table();clearTimeout(st);const q=$('q').value.trim();
+  if(q.length<2){$('found').innerHTML='';return}
+  st=setTimeout(async()=>{try{const r=await j('/search?query='+encodeURIComponent(q));
+    const l=(r.coins||[]).filter(c=>!all().some(x=>x.id===c.id)).slice(0,6);
+    $('found').innerHTML=l.length?'<span class="m">Kitos monetos (paspausk, kad pridėtum):</span>'+l.map(c=>`<button data-add="${esc(c.id)}"><span><b>${esc(c.name)}</b> <span class="m">${esc(c.symbol)}</span></span><span class="m">#${esc(c.market_cap_rank??'—')}</span></button>`).join(''):'';
+  }catch(e){}},500)});
+$('found').addEventListener('click',async e=>{const b=e.target.closest('[data-add]');if(!b)return;const id=b.dataset.add;
+  watch.add(id);put('k-watch',[...watch]);sel=id;put('k-sel',sel);$('found').innerHTML='';$('q').value='';await load();$('chart').scrollIntoView({behavior:'smooth'})});
+
+function portfolio(){
+  const o=$('pc').value;
+  $('pc').innerHTML=all().sort((a,b)=>(a.market_cap_rank||1e9)-(b.market_cap_rank||1e9)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.symbol.toUpperCase())})</option>`).join('');
+  if(o)$('pc').value=o;setPh();
+  let tv=0,tc=0;
+  const rows=port.map((h,i)=>{const c=find(h.id);const p=c?.current_price;const v=p!=null?h.q*p:null,cost=h.q*h.b,pl=v!=null?v-cost:null;if(v!=null){tv+=v;tc+=cost}
+    return `<tr><td data-l="Moneta"><b>${esc(c?.name||h.id)}</b></td><td data-l="Kiekis">${esc(L(h.q,h.q<1?6:2))}</td><td data-l="Vertė dabar">${esc(fp(v))}</td><td data-l="Pelnas / nuostolis">${pl==null?'—':`<span class="${pl>=0?'up':'dn'}">${pl>=0?'+':'−'}${esc(fp(Math.abs(pl)))}</span> ${cost?pc(pl/cost*100):''}`}</td><td><button class="del" data-d="${i}">Šalinti</button></td></tr>`}).join('');
+  $('pt').innerHTML=rows||'<tr><td colspan="5" class="m" style="text-align:left">Portfelis tuščias. Pridėk pirmą monetą aukščiau.</td></tr>';
+  const pl=tv-tc;
+  $('tot').innerHTML=port.length?`<div><span class="m">Vertė dabar</span><b>${esc(fp(tv))}</b></div><div><span class="m">Įdėta</span><b>${esc(fp(tc))}</b></div><div><span class="m">Rezultatas</span><b class="${pl>=0?'up':'dn'}">${pl>=0?'+':'−'}${esc(fp(Math.abs(pl)))}</b>${tc?pc(pl/tc*100):''}</div>`:'';
+}
+function setPh(){const c=find($('pc').value);$('pb').placeholder=c?String(c.current_price):'';$('pbl').firstChild.textContent='Pirkimo kaina, '+sym()}
+function trend(l){
+  $('trend').innerHTML=l.slice(0,8).map(t=>{const i=t.item;const ch=i.data?.price_change_percentage_24h?.[cur];
+    return `<button data-add="${esc(i.id)}"><b>${esc(i.name)}</b> <span class="m">${esc(i.symbol)} · #${esc(i.market_cap_rank??'—')}</span><br>${ch!=null?pc(ch):''}</button>`}).join('');
+}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.id;put('k-sel',sel);tabs();chartHead();loadSeries()});
+$('per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;period=b.dataset.p;tabs();loadSeries()});
+svg.addEventListener('pointermove',hover);svg.addEventListener('pointerdown',hover);
+$('sort').addEventListener('change',table);
+$('more').addEventListener('click',()=>{shown+=50;table()});
+$('wf').addEventListener('click',e=>{only=!only;e.currentTarget.setAttribute('aria-pressed',only);table()});
+$('tb').addEventListener('click',e=>{
+  const w=e.target.closest('[data-w]');
+  if(w){const id=w.dataset.w;watch.has(id)?watch.delete(id):watch.add(id);put('k-watch',[...watch]);table();tabs();return}
+  const r=e.target.closest('tr.r');if(r){sel=r.dataset.id;put('k-sel',sel);tabs();chartHead();loadSeries();$('chart').scrollIntoView({behavior:'smooth'})}
+});
+$('trend').addEventListener('click',async e=>{const b=e.target.closest('[data-add]');if(!b)return;sel=b.dataset.add;put('k-sel',sel);
+  if(!find(sel))await load();else{tabs();chartHead();loadSeries()}$('chart').scrollIntoView({behavior:'smooth'})});
+$('pc').addEventListener('change',setPh);
+$('pf').addEventListener('submit',e=>{e.preventDefault();
+  const q=parseFloat($('pq').value),b=parseFloat($('pb').value);if(!(q>0)||!(b>=0))return;
+  port.push({id:$('pc').value,q,b});put('k-port',port);$('pq').value='';$('pb').value='';portfolio()});
+$('pt').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(!d)return;port.splice(+d.dataset.d,1);put('k-port',port);portfolio()});
+$('cur').addEventListener('change',()=>{cur=$('cur').value;put('k-cur',cur);load()});
+$('rf').addEventListener('click',load);
+
+const c0=get('k-cache',null);
+if(c0&&c0.cur===cur){coins=c0.coins||[];extra=c0.extra||[];glob=c0.glob;renderAll();status('Paskutiniai duomenys, jungiamasi…')}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+load();start();
+}
+</script>
+</body>
+</html>
