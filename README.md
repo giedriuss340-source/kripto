@@ -1,11 +1,4 @@
-# kripto
-# Kripto
 
-Kriptovaliutų analitikos programėlė telefonui.
-
-**Atidaryti:** https://giedriuss340-source.github.io/kripto
-
-## Ką ji moka
 - Gyvi kursai, atsinaujina kas minutę (EUR arba USD)
 - Visos rinkos apžvalga ir BTC/ETH dominavimas
 - 250 didžiausių monetų, paieška per visas CoinGecko monetas
